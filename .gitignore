@@ -1,0 +1,9 @@
+# Deny everything by default. Un-ignore only portable config below.
+/*
+
+!/.gitignore
+!/README.md
+!/CLAUDE.md
+!/.mcp.json
+!/mcp_servers.json
+!/commands/
