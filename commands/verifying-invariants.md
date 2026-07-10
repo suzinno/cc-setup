@@ -107,15 +107,24 @@ For each invariant, classify its scope using the section above. Then ask whether
 
 Do not read the tool's documentation and believe it. Construct deliberate violations, one at a time, and record which the guard catches and which it misses. Build a coverage table with a **control row** — the unmutated system — proving the harness reports green when nothing is wrong.
 
-A harness with no control is worthless: "red" may mean "the harness is broken," and "detected everything" almost always means the harness is failing for an unrelated reason on every case. Confounded mutations (changing two things and attributing the result to one) are the other standard error. Change one thing.
+A harness with no control is worthless: "red" may mean "the harness is broken," and **"it detected everything" almost always means the harness is failing for an unrelated reason on every case.** Confounded mutations — changing two things and attributing the result to one — are the other standard error. Change one thing.
+
+Three ways your harness will lie to you, all of which have happened:
+
+- **The wrapper swallows the exit status.** A block's status is its last command, and a pipe reports its last stage. `run_check > log; tail log` and `run_check | grep -q PASS` both report success while the check fails. `errexit` defeats the first and not the second; `pipefail` the reverse. Before trusting any drill, run a command you *know* fails through the same wrapper and confirm the wrapper reports failure.
+- **You score the output by pattern-matching.** If you decide "detected" by grepping for a failure string, an **environmental error** — the tool couldn't run at all, because a precondition was unmet — matches neither pattern and gets filed under whichever branch you wrote first. A guard that never executed will look exactly like a guard that works.
+- **The mutation didn't take.** Verify the violating state actually exists before concluding the guard missed it. A drop that silently no-opped, an edit to the wrong copy of a file, a cached artifact — all produce a clean "the guard is decorative" that is simply false.
+
+Read the guard's actual failure text, not just its exit code. A guard that goes red for an unrelated reason has told you nothing and looks identical to one that works.
 
 ### Phase 5 — The falsification drill
 
 For each invariant with an executable guard:
 
+0. **Prove your harness can report failure.** Run something guaranteed to fail through the exact wrapper you will use for the drill, and confirm it comes back as a failure. Skip this and every subsequent result is uninterpretable — see the three lies above.
 1. **Control.** Run the guard on the unmodified system. Confirm green. Record the command and its output.
-2. **Break it minimally.** Introduce the smallest change that violates the invariant and nothing else.
-3. **Observe.** Run the same guard. It must go red, and the failure must *name* the violation.
+2. **Break it minimally.** Introduce the smallest change that violates the invariant and nothing else. Confirm the violating state actually exists before running the guard.
+3. **Observe.** Run the same guard. It must go red, and the failure must *name* the violation. A red for any other reason is not a pass.
 4. **Revert.** Restore the system, and confirm green again.
 
 If the guard stays green at step 3, it is **decorative** and the claim it backs is unproven.

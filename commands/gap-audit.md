@@ -113,14 +113,16 @@ Rank findings by real-world impact, project-relative:
 
 Lead with the verdict. Never bury it under the table.
 
-1. **Verdict** — bottom line up front. Either "**No material gaps — the build satisfies the spec; proceed**" (say this plainly when it's true *and* the §3.A.5 coverage backs it), or a one-paragraph headline: how many real gaps, the worst one, and whether anything blocks proceeding. If there's a single must-fix-before-X, name it here.
+1. **Verdict** — bottom line up front. Either "**No material gaps — the build satisfies the spec; proceed**" (say this plainly when it's true *and* the coverage guard in Pass A backs it), or a one-paragraph headline: how many real gaps, the worst one, and whether anything blocks proceeding. If there's a single must-fix-before-X, name it here.
+
+   A clean verdict is **not** available while a requirement sits at `GUARDED-UNPROVEN`. The build may well satisfy the spec; the point is that nothing in the project establishes it, and the tracker says otherwise. Report those separately from the gaps — "no gaps found; N requirements are green on guards that cannot fail" — and never let a decorative guard be the evidence behind a "proceed."
 2. **Findings** — a severity-ranked table. Suggested columns:
 
    | # | Requirement (id/name) | Status | Evidence (file:line) | Gap / proposed fix | Effort | Intentional? (exclusion ref) |
    |---|-----------------------|--------|----------------------|--------------------|--------|------------------------------|
 
    Every row cites the proof. Every PARTIAL/MISSING carries a scoped fix.
-3. **Verified clean** — briefly name the areas you checked and found sound (especially the core deliverable and security surface), so the reader knows they were *audited*, not skipped. This is verification, not filler — it's what makes a "no gaps" verdict credible.
+3. **Verified clean** — briefly name the areas you checked and found sound (especially the core deliverable and security surface), so the reader knows they were *audited*, not skipped. This is verification, not filler — it's what makes a "no gaps" verdict credible. Where "sound" rests on a passing check rather than on code you read, say which — and say whether you watched that check fail.
 4. **Deferred / blocked / out-of-scope** — the "not gaps" you considered and correctly excluded, with the source that excuses each. This proves the false-positive guardrail ran.
 5. **NEEDS-CONFIRMATION** — ambiguous items with their conflicting sources, for the user to adjudicate.
 
