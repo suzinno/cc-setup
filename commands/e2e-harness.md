@@ -105,7 +105,12 @@ When maturing an existing harness, make the smallest changes that restore the in
 - Confirm the suite **collects** cleanly (imports intact) after the opt-in deps are installed.
 - Exercise the credential-enforcement path directly: managed uses defaults; live-with-no-creds raises naming the missing vars; live-with-creds uses them with no seed leak; live-partial names only the missing one.
 - Run the managed suite end-to-end if the environment allows (Docker etc. available); if it can't run here, say so plainly and give the exact command — never report an unrun suite as passing.
-- Report honestly: what's implemented and verified, what's deferred as backlog (with reasons), and any slice that's blocked on a target that doesn't exist yet.
+- **Prove the deliverable-surface assertion can fail (negative control).** Verifying the credential guard fires establishes that the *harness* is wired; it says nothing about whether the *tests* would catch a regression. A suite whose central assertion passes no matter what is the exact silent failure this command exists to prevent. So break the thing on purpose and watch the suite go red: suppress the side effect the primary journey asserts on (stub the write, point the read-back at an empty namespace, or seed a state the assertion should reject), run the suite, confirm it **fails and names the missing side effect**, then revert and confirm green again. Do this at least for the primary user journey's read-back through the deliverable surface (invariant 4).
+
+  The green run afterwards is not optional — it is the **control**. Without it, red may mean you broke the harness rather than that the assertion works, and a drill that cannot tell those apart proves nothing. Never plant the break against a live target: managed runs only, and verify the revert.
+
+  An assertion that stays green while the side effect is suppressed is a defect in the suite, not a curiosity. Fix it before reporting the harness as built.
+- Report honestly: what's implemented and verified, what's deferred as backlog (with reasons), and any slice that's blocked on a target that doesn't exist yet. A suite whose assertions were never observed to fail is reported as **unverified**, not as passing.
 
 ## Output
 

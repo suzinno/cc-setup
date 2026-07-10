@@ -35,6 +35,22 @@ The user passes the path to the plan document (optionally with constraints or fo
 
 **Safety** — security, data integrity, blast radius. Are destructive or hard-to-reverse actions gated and reversible? What state is the system left in if this fails midway? Does it respect the project's stated invariants / constraints (constitution, CLAUDE.md, specs)? If the change is temporary, can it be cleanly and fully removed?
 
+**Verification claims** — the plan's assertions about *its own correctness*, as distinct from its assertions about the world. The other four dimensions check what the plan depends on; this one checks what the plan promises will police it. This is where plans fail silently, because the claim reads like a design.
+
+Grep the plan for modal language: `cannot` · `never` · `always` · `guaranteed` · `by construction` · `in lockstep` · `kept in sync` · `atomically` · `idempotent` · `exactly-once` · `safe` · `impossible` · `no drift` · `verbatim` · `single source of truth` · `no need to`. For every hit, apply **claims-as-commands**: the assertion must correspond to a command that *actually fails* when it stops being true. If no such command exists, the claim itself is the defect — flag it, at `Blocker` severity when the plan's correctness rests on it.
+
+Three tells, each of which *is* a finding rather than a prompt to look for one:
+
+- **Tautological justification** — "it executes the canonical file verbatim *so it cannot drift*." The mechanism's description is offered as its own proof; no observation distinguishes it working from failing.
+- **A slash between two mechanisms** — "generated from / kept in lockstep with." The slash means nobody chose. "Kept in sync with" is a wish stated as a design: ask *by what, checked when, failing how*.
+- **A guard named wider than it behaves** — a step called `schema-check` running a tool that compares a subset. Downstream readers cite the name, not the behaviour.
+
+Then check **scope**: an invariant ranges over something, and a guard observes something. A check on *one* state cannot prove a property of a *relation between* states (path A versus path B, before versus after), of *accumulated* state (a second run, a duplicate delivery, an aged database), of *concurrent interleavings*, or of *elapsed time*. Where the plan's guard observes a fresh, from-scratch system but the invariant concerns a system with a history, say so — that is **fresh-state blindness**, and it is invisible in CI by construction.
+
+Finally, every guard the plan introduces should come with a **falsification step**: break the thing deliberately, observe the guard go red, revert. A plan whose guards have never been observed to fail has not verified them. Note that a falsification step without a green **control** on the unmodified system proves nothing either — red may mean the harness is broken.
+
+For deeper treatment, or to settle a guard's real blind spots empirically rather than by argument, run `/verifying-invariants`.
+
 ## Using subagents
 
 Plan review is verification-heavy and breadth-first — delegate to subagents deliberately:
@@ -60,6 +76,6 @@ Lead with the verdict; never bury it under a wall of findings.
 1. Read the plan in full plus everything it references; confirm path and mode (see Inputs).
 2. Build an independent mental model of what the plan is trying to do and the current state of the system it touches — delegate the breadth-first research to subagents.
 3. Verify the plan's load-bearing claims against ground truth.
-4. Evaluate against the four dimensions; for each candidate finding, pressure-test it — is it real, would it actually bite, what's the evidence — before it earns a place in the review.
+4. Evaluate against the five dimensions; for each candidate finding, pressure-test it — is it real, would it actually bite, what's the evidence — before it earns a place in the review.
 5. Severity-rank, cut the nitpicks, write the verdict-first review.
 6. Propose enhancements where they genuinely help; apply them to the plan doc only in the confirmed mode.

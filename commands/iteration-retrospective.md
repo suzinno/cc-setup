@@ -37,6 +37,8 @@ Consider candidates like:
 - Lack of thorough human review of proposed solutions
 - Debug-by-hypothesis instead of debug-by-observation during implementation (fixes "verified" in simplified repros that never reproduced the original failure)
 - No end-to-end verification gating "done" — completion inferred rather than asserted
+- **A guard that could not fail, cited as evidence.** A green check whose scope never reached the failing state — an idempotency test that ran the job once, a migration check against a database built from scratch, a cache test on a cold cache. Distinct from "no verification": the team *had* verification, trusted it, and it proved nothing. Look for **fresh-state blindness** — every test builds the system from nothing, so any defect that only appears on accumulated state stays invisible until the first environment that has a history
+- **A claim that was never falsifiable.** Grep the spec, the plan, and the commit messages for `cannot` / `never` / `always` / `by construction` / `in lockstep` / `idempotent` / `no need to`. A claim with no command that fails when it stops being true was an assumption the whole effort rested on
 - AI-specific failure modes: plausibility > verifiability, no default habit of searching known bugs, hypothesis-driven debugging feels productive so self-correction is delayed
 - Anything else surfaced by the reference docs
 
@@ -50,6 +52,8 @@ Scope:
 - What to do from the very beginning, and what to do when things start to misbehave
 - Organize by phase: *before writing the spec* / *while designing* / *before shipping* / *when debugging*
 - Each tip should be concretely performable by a person or AI in the next project
+
+Where a root cause was an unverified claim or a guard that could not fail, the tip must be **operational, not diagnostic**. "Verify assumptions" is not a tip. "Break the thing, run the guard, watch it go red, revert — and confirm it was green on the unmodified system first, or red may only mean the harness is broken" is. Name the command. If the subject's defect class recurs across projects, say so and point at `/verifying-invariants` rather than restating the method here.
 
 ## Output
 

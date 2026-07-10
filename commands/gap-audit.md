@@ -76,12 +76,20 @@ Run the mechanical sweep, then **hand-verify every hit** — a grep *hit* is a c
 
 Walk every item the tracker marks **done** and confirm it is *fully* true, not "backend-true / UI-parked" or "happy-path-true / edge-unhandled." The dangerous pattern: a checkbox reads DONE, the server half exists and is tested, but the user-facing half was never wired — the reachability gap lives *underneath* a green checkmark. Flag any "done" whose evidence is one-sided when the requirement spans both sides.
 
+There is a second, subtler over-claim: **a requirement that is built, tested, green — and whose test cannot fail.** A guard that has never been observed to fail is an unverified assumption wearing a test's clothing, and it is worse than no test, because everyone downstream cites the green run as evidence. Two things produce it:
+
+- **The test cannot reach the failing state.** Its assertion holds by construction, or the fixture it runs against makes the violation unrepresentable. Classic shapes: an idempotency test that runs the job once; a cache-coherence test on a cold cache; a "migration is reproducible" check against a database built from scratch every time; a soft-delete filter tested only on rows that were never deleted.
+- **The checker's real coverage is narrower than its name.** A step called `schema-check`, `lint`, or `typecheck` whose tool or config silently excludes the code in question. Green on stale config is not green.
+
+When a requirement's evidence is a passing check, ask whether that check would go **red** if the requirement were violated. Where it is cheap, prove it: break the thing, run the check, observe the failure, revert. If it stays green, classify the requirement `GUARDED-UNPROVEN` (§4) — the implementation may well be correct, but nothing in the project establishes that, and the tracker's DONE is resting on air. For a full treatment of scope mismatches and checker blind spots, hand off to `/verifying-invariants`.
+
 ## 4. Status taxonomy
 
 Classify every requirement into exactly one:
 
 - **DONE** — implemented, reachable, and tested where the project's own testing policy requires it.
 - **PARTIAL** — satisfied on one side but not end-to-end (backend without UI, logic without wiring, happy-path without the required error/edge handling, field written but never exported).
+- **GUARDED-UNPROVEN** — implemented and apparently tested, but the guard cannot fail: the test never constructs the state that would violate the requirement, or the checker's coverage doesn't include it (Pass C). Not the same as MISSING — the code may be correct — but the project has no evidence that it is, while behaving as though it does. Cite the guard and the reason it can't go red.
 - **MISSING** — no satisfying implementation, and not excused by the exclusion set.
 - **DEFERRED / BLOCKED** — intentionally not built (cite the out-of-scope / open-question source) or unbuildable pending an external dependency (cite the blocker). **Not a gap.**
 - **NEEDS-CONFIRMATION** — genuine ambiguity about whether it's a gap or a decision; cite the conflicting sources and let the user adjudicate.
@@ -93,7 +101,7 @@ Rank findings by real-world impact, project-relative:
 1. **Security / privacy / compliance / data-integrity** violations — anything that leaks, corrupts, or fails a stated legal/regulatory/architectural invariant.
 2. **Core-deliverable correctness** — the thing the project exists to do (its primary data path, its headline feature, its contract fidelity).
 3. **User-facing correctness & reachability** — features a user can't reach or that behave wrong.
-4. **Test-coverage gaps on required-to-test paths** — the control is implemented but the project's own policy-mandated assertion is missing.
+4. **Test-coverage gaps on required-to-test paths** — the control is implemented but the project's own policy-mandated assertion is missing. Rank a `GUARDED-UNPROVEN` item **above** a plainly missing test at the same surface: a missing test is a known hole, whereas a guard that cannot fail is a hole the team believes is filled and cites as proof. On a security or compliance surface, promote it to tier 1.
 5. **Cosmetic / spec-text drift** — naming mismatches, doc inconsistencies with no runtime effect (keep to one line each).
 
 ## 6. Orchestration (scale to the codebase)
